@@ -12,7 +12,6 @@ PIVPN_HOST="${PIVPN_HOST:-scp.woudvpn.nl}"
 PIVPN_PORT="${PIVPN_PORT:-2552}"
 PIVPN_DNS="${PIVPN_DNS:-1.1.1.1}"
 PIVPN_NET="${PIVPN_NET:-10.6.0.0}"
-CLIENT_NAME="${CLIENT_NAME:-phone}"
 STATIC_IP="${STATIC_IP:-192.168.178.186}"   # address to pin
 PREFIX="${PREFIX:-24}"
 GATEWAY="${GATEWAY:-}"                       # auto-detected if empty
@@ -146,10 +145,6 @@ curl -fsSL https://install.pivpn.io -o /tmp/pivpn-install.sh
 bash /tmp/pivpn-install.sh --unattended "$CONF"
 rm -f "$CONF"
 
-# ---------- 4. first client ----------
-log "Creating client '$CLIENT_NAME'"
-sudo -u "$RUN_USER" pivpn add -n "$CLIENT_NAME" || pivpn add -n "$CLIENT_NAME"
 echo
-echo "Done. Config: /home/$RUN_USER/configs/$CLIENT_NAME.conf"
-echo "QR code:      pivpn -qr $CLIENT_NAME"
-echo "Router:       forward UDP $PIVPN_PORT -> $STATIC_IP"
+echo "Done. Add a client with: pivpn add -n NAME"
+echo "Router: forward UDP $PIVPN_PORT -> $STATIC_IP"
