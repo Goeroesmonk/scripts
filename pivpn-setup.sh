@@ -5,6 +5,7 @@
 #
 # Usage: curl -fsSL https://raw.githubusercontent.com/Goeroesmonk/scripts/main/pivpn-setup.sh | sudo bash
 # Override defaults with env vars, e.g.:
+# By default the IP currently leased from the router is made static.
 #   sudo PIVPN_HOST=vpn.example.com PIVPN_PORT=51820 STATIC_IP=192.168.178.50 bash pivpn-setup.sh
 set -euo pipefail
 
@@ -12,8 +13,8 @@ PIVPN_HOST="${PIVPN_HOST:-scp.woudvpn.nl}"
 PIVPN_PORT="${PIVPN_PORT:-2552}"
 PIVPN_DNS="${PIVPN_DNS:-1.1.1.1}"
 PIVPN_NET="${PIVPN_NET:-10.6.0.0}"
-STATIC_IP="${STATIC_IP:-192.168.178.186}"   # address to pin
-PREFIX="${PREFIX:-24}"
+STATIC_IP="${STATIC_IP:-}"   # empty = keep the IP the router gave (DHCP lease)
+PREFIX="${PREFIX:-}"
 GATEWAY="${GATEWAY:-}"                       # auto-detected if empty
 SKIP_STATIC="${SKIP_STATIC:-0}"
 RUN_USER="${SUDO_USER:-$(logname 2>/dev/null || echo root)}"
@@ -28,6 +29,9 @@ IFACE="$(ip -4 route show default | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print
 CUR_CIDR="$(ip -4 -o addr show dev "$IFACE" scope global | awk '{print $4}' | head -1)"
 [ -n "$GATEWAY" ] || GATEWAY="$(ip -4 route show default dev "$IFACE" | awk '{print $3}' | head -1)"
 DYNAMIC="$(ip -4 -o addr show dev "$IFACE" scope global | grep -c dynamic || true)"
+[ -n "$STATIC_IP" ] || STATIC_IP="${CUR_CIDR%/*}"
+[ -n "$PREFIX" ] || PREFIX="${CUR_CIDR#*/}"
+[ -n "$STATIC_IP" ] && [ -n "$PREFIX" ] || die "no current IPv4 address to pin; set STATIC_IP and PREFIX"
 
 log "Adapter: $IFACE | current: ${CUR_CIDR:-none} | gateway: $GATEWAY | dhcp-lease: $([ "$DYNAMIC" -gt 0 ] && echo yes || echo no)"
 
